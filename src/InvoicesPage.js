@@ -150,14 +150,26 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
     let invoiceNumber = form.invoiceNumber;
     let createdAt = form.createdAt || Date.now();
     let status = form.status || "draft";
+    const effectiveDate = form.invoiceDate ? new Date(form.invoiceDate) : new Date(createdAt);
+    const yyyymmdd =
+      effectiveDate.getFullYear().toString() +
+      String(effectiveDate.getMonth() + 1).padStart(2, "0") +
+      String(effectiveDate.getDate()).padStart(2, "0");
 
-    if (!form.id) {
-      // Create new
-      const createdDate = new Date();
-      const yyyymmdd = createdDate.getFullYear().toString() + String(createdDate.getMonth() + 1).padStart(2, '0') + String(createdDate.getDate()).padStart(2, '0');
+    const isAutoDateNum = !invoiceNumber || /^\d{8}-\d+$/.test(invoiceNumber);
+    const needsNewNumber = !form.id || (status === "draft" && isAutoDateNum && !invoiceNumber.startsWith(`${yyyymmdd}-`));
+
+    if (needsNewNumber) {
       const sameDayInvoices = savedInvoices.filter(inv => {
-        const invCreated = inv.createdAt ? new Date(inv.createdAt) : null;
-        const invYMD = invCreated ? (invCreated.getFullYear().toString() + String(invCreated.getMonth() + 1).padStart(2, '0') + String(invCreated.getDate()).padStart(2, '0')) : '';
+        if (form.id && inv.id === form.id) return false;
+        if (inv.invoiceNumber && inv.invoiceNumber.startsWith(`${yyyymmdd}-`)) return true;
+        const dVal = inv.invoiceDate || inv.createdAt;
+        const invD = dVal ? new Date(dVal) : null;
+        const invYMD = invD
+          ? invD.getFullYear().toString() +
+            String(invD.getMonth() + 1).padStart(2, "0") +
+            String(invD.getDate()).padStart(2, "0")
+          : "";
         return invYMD === yyyymmdd;
       });
       const sequence = sameDayInvoices.length + 1;
@@ -644,7 +656,20 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
                       type="date"
                       className="p-3 border border-blue-300 rounded w-full text-slate-900 bg-white"
                       value={form.invoiceDate || ""}
-                      onChange={e => setForm(f => ({ ...f, invoiceDate: e.target.value }))}
+                      onChange={e => {
+                        const nextDate = e.target.value;
+                        setForm(f => {
+                          let nextNum = f.invoiceNumber || "";
+                          if (nextDate && (!nextNum || /^\d{8}-\d+$/.test(nextNum))) {
+                            const ymd = nextDate.replace(/-/g, "");
+                            const existingSameDay = savedInvoices.filter(
+                              inv => inv.id !== f.id && inv.invoiceNumber && inv.invoiceNumber.startsWith(`${ymd}-`)
+                            ).length;
+                            nextNum = `${ymd}-${existingSameDay + 1}`;
+                          }
+                          return { ...f, invoiceDate: nextDate, invoiceNumber: nextNum };
+                        });
+                      }}
                     />
                   </div>
                   <div>
@@ -656,6 +681,16 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
                       onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))}
                     />
                   </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Invoice # (Auto-syncs with Invoice Date)</label>
+                  <input
+                    type="text"
+                    className="p-3 border rounded w-full text-slate-900 bg-white font-mono text-sm"
+                    placeholder="Auto-generated e.g. 20261216-1"
+                    value={form.invoiceNumber || ""}
+                    onChange={e => setForm(f => ({ ...f, invoiceNumber: e.target.value }))}
+                  />
                 </div>
               </div>
               {/* Mileage Override Section */}
