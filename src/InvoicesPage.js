@@ -11,6 +11,12 @@ function formatUKDate(date) {
   return new Date(date).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
+function toISODate(val) {
+  const d = val ? new Date(val) : new Date();
+  if (isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function getClientWithRates(client) {
   return {
     ...client,
@@ -34,6 +40,7 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
     clientId: "",
     startDate: "",
     endDate: "",
+    invoiceDate: toISODate(new Date()),
     dueDate: "",
     mileageOverride: null
   });
@@ -193,6 +200,7 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
       clientEmail: client?.email,
       startDate: form.startDate,
       endDate: form.endDate,
+      invoiceDate: form.invoiceDate || toISODate(createdAt),
       dueDate: form.dueDate,
       sessions: invoiceSessions.length > 0 ? invoiceSessions : savedSessions,
       manualItems: manualItems.filter(item => item.description && item.amount),
@@ -224,7 +232,7 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
     setShowModal(false);
     setManualItems([]);
     setDayItems([]);
-    setForm({ id: null, clientId: "", startDate: "", endDate: "", dueDate: "", mileageOverride: null });
+    setForm({ id: null, clientId: "", startDate: "", endDate: "", invoiceDate: toISODate(new Date()), dueDate: "", mileageOverride: null });
   };
 
   const handleEditInvoice = (inv) => {
@@ -234,6 +242,7 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
       clientId: inv.clientId,
       startDate: inv.startDate,
       endDate: inv.endDate,
+      invoiceDate: inv.invoiceDate || toISODate(inv.createdAt || new Date()),
       dueDate: inv.dueDate,
       status: inv.status,
       createdAt: inv.createdAt,
@@ -305,9 +314,9 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
         clientY += 14;
       });
     doc.text(`Invoice #: ${invoice.invoiceNumber || invoice.id || ""}`, 300, clientY); clientY += 14;
-    // Use createdAt for Invoice Date
-    const createdDate = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
-    doc.text(`Invoice Date: ${formatUKDate(createdDate)}`, 300, clientY); clientY += 14;
+    // Use editable invoiceDate when set, falling back to createdAt
+    const displayInvoiceDate = invoice.invoiceDate ? new Date(invoice.invoiceDate) : (invoice.createdAt ? new Date(invoice.createdAt) : new Date());
+    doc.text(`Invoice Date: ${formatUKDate(displayInvoiceDate)}`, 300, clientY); clientY += 14;
     doc.text(`Due Date: ${formatUKDate(invoice.dueDate)}`, 300, clientY);
 
     // Find the max y position reached by either block
@@ -547,7 +556,12 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
         </h2>
         <button
           className={buttonClass}
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            setForm({ id: null, clientId: "", startDate: "", endDate: "", invoiceDate: toISODate(new Date()), dueDate: "", mileageOverride: null });
+            setManualItems([]);
+            setDayItems([]);
+            setShowModal(true);
+          }}
         >
           <FaPlus /> <span className="hidden sm:inline">Create Invoice</span>
         </button>
@@ -567,7 +581,7 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
               <div className="flex-1">
                 <div className="font-extrabold text-lg text-slate-900">{client.name || "Unknown Client"}</div>
                 <div className="text-sm text-slate-600 mt-0.5">Date Range: {formatUKDate(inv.startDate)} &ndash; {formatUKDate(inv.endDate)}</div>
-                <div className="text-sm text-slate-600">Due: {formatUKDate(inv.dueDate)} &bull; Sessions: {inv.sessions?.length ?? 0}</div>
+                <div className="text-sm text-slate-600">Invoice Date: {formatUKDate(inv.invoiceDate || inv.createdAt)} &bull; Due: {formatUKDate(inv.dueDate)} &bull; Sessions: {inv.sessions?.length ?? 0}</div>
                 <div className="mt-2.5">
                   {/* Status badge */}
                   <span className={`inline-block px-3 py-1 rounded-full font-bold text-xs ${inv.status === "paid" ? "bg-emerald-100 text-emerald-800" : inv.status === "sent" ? (isOverdue(inv) ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-800") : "bg-slate-100 text-slate-700"}`}>{inv.status?.toUpperCase() || "DRAFT"}</span>
@@ -603,27 +617,46 @@ export default function InvoicesPage({ jobs, clients: rawClients, savedInvoices,
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <input
-                  type="date"
-                  className="p-3 border rounded w-full text-slate-900 bg-white"
-                  value={form.startDate}
-                  onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))}
-                  placeholder="Start Date"
-                />
-                <input
-                  type="date"
-                  className="p-3 border rounded w-full text-slate-900 bg-white"
-                  value={form.endDate}
-                  onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))}
-                  placeholder="End Date"
-                />
-                <input
-                  type="date"
-                  className="p-3 border rounded w-full text-slate-900 bg-white"
-                  value={form.dueDate}
-                  onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))}
-                  placeholder="Due Date"
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Work Start Date</label>
+                    <input
+                      type="date"
+                      className="p-3 border rounded w-full text-slate-900 bg-white"
+                      value={form.startDate}
+                      onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Work End Date</label>
+                    <input
+                      type="date"
+                      className="p-3 border rounded w-full text-slate-900 bg-white"
+                      value={form.endDate}
+                      onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-blue-700 uppercase tracking-wider mb-1">Invoice Date (Printed on PDF)</label>
+                    <input
+                      type="date"
+                      className="p-3 border border-blue-300 rounded w-full text-slate-900 bg-white"
+                      value={form.invoiceDate || ""}
+                      onChange={e => setForm(f => ({ ...f, invoiceDate: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Due Date</label>
+                    <input
+                      type="date"
+                      className="p-3 border rounded w-full text-slate-900 bg-white"
+                      value={form.dueDate}
+                      onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))}
+                    />
+                  </div>
+                </div>
               </div>
               {/* Mileage Override Section */}
               <div className="mt-4 p-3 border rounded bg-gray-50">

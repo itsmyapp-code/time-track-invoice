@@ -6,6 +6,7 @@ import GlobalFooter from "./GlobalFooter";
 export default function AuthView({
     handleLogin,
     handleSignUp,
+    handleGoogleLogin,
     authError,
     handlePasswordReset,
     email,
@@ -54,6 +55,7 @@ export default function AuthView({
                     onSignUp={async ({ email: signUpEmail, password }) => {
                         await handleSignUp(signUpEmail, password);
                     }}
+                    onGoogleSignIn={handleGoogleLogin}
                     onForgotPassword={async (resetEmail) => {
                         await handlePasswordReset(resetEmail);
                     }}

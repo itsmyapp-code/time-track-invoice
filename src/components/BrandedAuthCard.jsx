@@ -129,6 +129,7 @@ export default function BrandedAuthCard({
   onEmailChange,
   onSignIn,
   onSignUp,
+  onGoogleSignIn,
   onForgotPassword,
   footerNote,
 }) {
@@ -149,6 +150,7 @@ export default function BrandedAuthCard({
 
   // Feedback state
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -255,6 +257,23 @@ export default function BrandedAuthCard({
       setError(err?.message || "Could not send password reset email.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleClick = async () => {
+    if (!onGoogleSignIn) return;
+    setError("");
+    setNotice("");
+    setGoogleLoading(true);
+    try {
+      await onGoogleSignIn();
+    } catch (err) {
+      const code = err?.code || "";
+      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+        setError(err?.message || "Unable to sign in with Google. Please try again.");
+      }
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -381,7 +400,7 @@ export default function BrandedAuthCard({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               tabIndex={isSignIn ? 0 : -1}
               className="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 hover:from-blue-800 hover:to-blue-700 text-white font-bold text-sm tracking-wide shadow-lg shadow-blue-600/25 hover:shadow-blue-700/35 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
@@ -394,6 +413,35 @@ export default function BrandedAuthCard({
               )}
             </button>
           </form>
+
+          {onGoogleSignIn && (
+            <div className="mt-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">or</span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
+              <button
+                type="button"
+                onClick={handleGoogleClick}
+                disabled={loading || googleLoading}
+                tabIndex={isSignIn ? 0 : -1}
+                className="w-full py-3 px-5 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs tracking-wide shadow-sm transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
+              >
+                {googleLoading ? (
+                  <div className="w-4 h-4 border-2 border-blue-600/30 border-t-blue-600 rounded-full animate-spin" />
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+                    <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.93.46 3.77 1.29 5.38l3.98-3.09z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+                  </svg>
+                )}
+                <span>Continue with Google</span>
+              </button>
+            </div>
+          )}
 
           <p className="mt-6 text-center text-xs text-slate-500">
             New to {appName}?{" "}
@@ -513,7 +561,7 @@ export default function BrandedAuthCard({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               tabIndex={!isSignIn ? 0 : -1}
               className="w-full py-3.5 px-6 mt-2 rounded-full bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold text-sm tracking-wide shadow-lg shadow-orange-500/25 hover:shadow-orange-600/35 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
@@ -526,6 +574,35 @@ export default function BrandedAuthCard({
               )}
             </button>
           </form>
+
+          {onGoogleSignIn && (
+            <div className="mt-3.5">
+              <div className="flex items-center gap-3 mb-2.5">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">or</span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
+              <button
+                type="button"
+                onClick={handleGoogleClick}
+                disabled={loading || googleLoading}
+                tabIndex={!isSignIn ? 0 : -1}
+                className="w-full py-2.5 px-5 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs tracking-wide shadow-sm transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
+              >
+                {googleLoading ? (
+                  <div className="w-4 h-4 border-2 border-orange-600/30 border-t-orange-600 rounded-full animate-spin" />
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+                    <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.93.46 3.77 1.29 5.38l3.98-3.09z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+                  </svg>
+                )}
+                <span>Continue with Google</span>
+              </button>
+            </div>
+          )}
 
           <p className="mt-6 text-center text-xs text-slate-500">
             Already have an account?{" "}

@@ -176,7 +176,7 @@ export default function ReportsPage({
       String(client.address).split(/,|\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => { doc.text(l, 300, clientY); clientY += 14; });
     }
 
-    const invDateVal = invoice.createdAt || invoice.date;
+    const invDateVal = invoice.invoiceDate || invoice.createdAt || invoice.date;
     const invDate = (invDateVal && typeof invDateVal === 'object' && invDateVal.seconds) ? new Date(invDateVal.seconds * 1000) : new Date(invDateVal || Date.now());
 
     doc.text(`Invoice #:${invoice.invoiceNumber || invoice.id}`, 300, clientY); clientY += 14;

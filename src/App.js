@@ -8,7 +8,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  GoogleAuthProvider,
+  signInWithPopup
 } from "firebase/auth";
 import {
   doc,
@@ -455,6 +457,13 @@ const App = () => {
       throw e;
     }
   };
+  const handleGoogleLogin = async () => {
+    setAuthError(null);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
+    navigate("/dashboard");
+  };
   const handleLogout = () => signOut(auth);
   const handlePasswordReset = async email => {
     setAuthError(null);
@@ -802,6 +811,7 @@ const App = () => {
             <AuthView
               handleLogin={handleLogin}
               handleSignUp={handleSignUp}
+              handleGoogleLogin={handleGoogleLogin}
               authError={authError}
               handlePasswordReset={handlePasswordReset}
               email={authEmail}
